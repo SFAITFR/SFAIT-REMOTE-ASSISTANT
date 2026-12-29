@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<!-- Fond de la fenetre d'installation macOS (DMG). Rendu en background.tiff par generate.py.
+     Zone visible : 660 x 400 pt. Le reste est de la marge, pour qu'aucune bande blanche
+     n'apparaisse si la barre de titre change de hauteur d'une version de macOS a l'autre. -->
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Poppins; font-weight: 600; src: url(../../flutter/assets/fonts/sfait/Poppins-SemiBold.ttf); }
+  @font-face { font-family: Poppins; font-weight: 400; src: url(../../flutter/assets/fonts/sfait/Poppins-Regular.ttf); }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 760px; height: 520px; overflow: hidden; background: radial-gradient(circle at 660px 0, #2F4BF2 0, #1E1EE2 460px); font-family: Poppins; position: relative; }
+  .logo { position: absolute; left: 288px; top: 28px; width: 84px; }
+  h1 { position: absolute; left: 0; top: 62px; width: 660px; text-align: center; color: #fff;
+       font-weight: 600; font-size: 25px; line-height: 34px; letter-spacing: -.3px; }
+  /* Le Finder ecrit les noms en noir des qu'il y a une image de fond : ils doivent tomber sur du clair. */
+  .tile { position: absolute; top: 122px; width: 208px; height: 208px; border-radius: 22px;
+          background: linear-gradient(#fff, #E8F5FF); }
+  .tile.app { left: 70px; }
+  .tile.dest { left: 382px; }
+  .arrow { position: absolute; left: 290px; top: 196px; }
+  p { position: absolute; left: 0; top: 351px; width: 660px; text-align: center; color: #D7ECFF;
+      font-size: 13px; line-height: 20px; }
+</style>
+<body>
+  <img class="logo" src="../../flutter/assets/sfait/logo_sky.png">
+  <h1>Glissez l’app dans le dossier Applications</h1>
+  <div class="tile app"></div>
+  <div class="tile dest"></div>
+  <svg class="arrow" width="80" height="60" viewBox="0 0 80 60">
+    <rect x="2"  y="26" width="8" height="8" fill="#21D859" opacity=".45"/>
+    <rect x="16" y="26" width="8" height="8" fill="#21D859" opacity=".7"/>
+    <path d="M30 30H72M54 12L72 30L54 48" fill="none" stroke="#21D859" stroke-width="8" stroke-linejoin="miter"/>
+  </svg>
+  <p>Une fois copiée, ouvrez-la depuis vos Applications.</p>
+</body>
+</html>

@@ -37,12 +37,6 @@ APP_NAME="${APP_DISPLAY_NAME}.app"
 APP_PATH="${PROJECT_DIR}/flutter/build/macos/Build/Products/Release/${APP_NAME}"
 TS="$(date +%Y%m%d-%H%M%S)"
 OUT_DIR="${SFAIT_EXPORT_DIR}/${DMG_PREFIX}-macOS-${TS}"
-TMP_ROOT="$(mktemp -d)"
-
-cleanup() {
-  rm -rf "${TMP_ROOT}"
-}
-trap cleanup EXIT
 
 make_dmg() {
   local label="$1"
@@ -84,16 +78,7 @@ make_dmg() {
   codesign --verify --deep --strict "${app_path}"
   echo "${EDITION} ${label}: $(lipo -archs "${app_path}/Contents/MacOS/${APP_DISPLAY_NAME}") / service $(lipo -archs "${app_path}/Contents/MacOS/service") / dylib $(lipo -archs "${app_path}/Contents/Frameworks/liblibrustdesk.dylib")"
 
-  local stage_dir="${TMP_ROOT}/${label}"
-  mkdir -p "${stage_dir}"
-  ditto "${app_path}" "${stage_dir}/${APP_NAME}"
-
-  hdiutil create \
-    -volname "${APP_DISPLAY_NAME}" \
-    -srcfolder "${stage_dir}" \
-    -ov \
-    -format UDZO \
-    "${OUT_DIR}/${dmg_name}"
+  bash "${SCRIPT_DIR}/make-macos-dmg.sh" "${EDITION}" "${app_path}" "${OUT_DIR}/${dmg_name}"
 }
 
 # Same Flutter SDK fixes as RustDesk's own builds (.github/workflows/flutter-build.yml).
