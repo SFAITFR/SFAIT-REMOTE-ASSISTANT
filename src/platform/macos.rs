@@ -101,6 +101,7 @@ extern "C" {
     fn CGEventGetLocation(e: *const c_void) -> CGPoint;
     static kAXTrustedCheckOptionPrompt: CFStringRef;
     fn AXIsProcessTrustedWithOptions(options: CFDictionaryRef) -> BOOL;
+    fn IsTrustedForAllApps() -> BOOL;
     fn InputMonitoringAuthStatus(_: BOOL) -> BOOL;
     fn IsCanScreenRecording(_: BOOL) -> BOOL;
     fn CanUseNewApiForScreenCaptureCheck() -> BOOL;
@@ -141,7 +142,8 @@ fn unsafe_is_process_trusted(prompt: bool) -> bool {
             value,
             kAXTrustedCheckOptionPrompt as _,
         );
-        let trusted = AXIsProcessTrustedWithOptions(options as _) == YES;
+        let trusted =
+            AXIsProcessTrustedWithOptions(options as _) == YES && IsTrustedForAllApps() == YES;
         if !trusted && prompt {
             OpenAccessibilityPreferences();
         }

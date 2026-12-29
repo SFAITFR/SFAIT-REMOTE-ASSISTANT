@@ -12,6 +12,7 @@ import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
+import 'package:flutter_hbb/desktop/widgets/sfait_mac_permission_guide.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
@@ -45,6 +46,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   var svcStopped = false.obs;
   var watchIsCanScreenRecording = false;
   var watchIsProcessTrust = false;
+  bool _showMacPermissionGuide = false; // SFAIT: macOS 27.3 and later
   var watchIsInputMonitoring = false;
   var watchIsCanRecordAudio = false;
   Timer? _updateTimer;
@@ -93,7 +95,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       // SFAIT: the client edition shows the SFAIT logo (assets/logo_light.png / logo_dark.png).
       // Fixed height (60 + 12 top margin) so the window is sized right before the image loads.
       if (isIncomingOnly) SizedBox(height: 72, child: loadLogo()),
-      buildTip(context),
+      if (!_showMacPermissionGuide) buildTip(context),
       if (!isOutgoingOnly) buildIDBoard(context),
       if (!isOutgoingOnly) buildPasswordBoard(context),
       FutureBuilder<Widget>(
@@ -487,18 +489,31 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           watchIsCanScreenRecording = true;
         }, help: 'Help', link: translate("doc_mac_permission"));
       } else if (!isOutgoingOnly && !bind.mainIsProcessTrusted(prompt: false)) {
+        if (_showMacPermissionGuide) {
+          return SfaitMacPermissionGuide(
+              onReopenSettings: () => bind.mainIsProcessTrusted(prompt: true));
+        }
+        if (macNeedsPermissionGuide) {
+          return buildInstallCard("Permissions", "mac_override_tip",
+              "Configure", _startMacPermissionGuide);
+        }
         return buildInstallCard("Permissions", "config_acc", "Configure",
             () async {
           bind.mainIsProcessTrusted(prompt: true);
           watchIsProcessTrust = true;
         }, help: 'Help', link: translate("doc_mac_permission"));
-      } else if (!bind.mainIsCanInputMonitoring(prompt: false)) {
+      } else if (!bind.isIncomingOnly() &&
+          !bind.mainIsCanInputMonitoring(prompt: false)) {
+        // SFAIT: only needed to send this Mac's keyboard to a remote desktop,
+        // which the client edition never does.
         return buildInstallCard("Permissions", "config_input", "Configure",
             () async {
           bind.mainIsCanInputMonitoring(prompt: true);
           watchIsInputMonitoring = true;
         }, help: 'Help', link: translate("doc_mac_permission"));
       } else if (!isOutgoingOnly &&
+          // SFAIT: the client edition only runs while the user has it open.
+          !bind.isIncomingOnly() &&
           !svcStopped.value &&
           bind.mainIsInstalled() &&
           !bind.mainIsInstalledDaemon(prompt: false)) {
@@ -871,6 +886,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       if (watchIsProcessTrust) {
         if (bind.mainIsProcessTrusted(prompt: false)) {
           watchIsProcessTrust = false;
+          _stopMacPermissionGuide();
           setState(() {});
         }
       }
@@ -1005,6 +1021,28 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       });
     }
     WidgetsBinding.instance.addObserver(this);
+  }
+
+  // SFAIT: show the steps and keep them visible beside System Settings.
+  void _startMacPermissionGuide() {
+    bind.mainIsProcessTrusted(prompt: true);
+    watchIsProcessTrust = true;
+    setState(() => _showMacPermissionGuide = true);
+    if (!bind.isIncomingOnly()) return;
+    windowManager.setAlwaysOnTop(true);
+    // Once the window has been resized to the guide (see _updateWindowSize).
+    Future.delayed(const Duration(milliseconds: 600), () {
+      if (mounted && _showMacPermissionGuide) {
+        windowManager.setSizeAlignment(
+            getIncomingOnlyHomeSize(), Alignment.centerRight);
+      }
+    });
+  }
+
+  void _stopMacPermissionGuide() {
+    if (!_showMacPermissionGuide) return;
+    _showMacPermissionGuide = false;
+    if (bind.isIncomingOnly()) windowManager.setAlwaysOnTop(false);
   }
 
   _updateWindowSize() {

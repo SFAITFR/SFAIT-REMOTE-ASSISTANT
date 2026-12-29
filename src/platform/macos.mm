@@ -6,6 +6,7 @@
 #include <Security/AuthorizationTags.h>
 
 #include <CoreGraphics/CoreGraphics.h>
+#include <dlfcn.h>
 #include <vector>
 #include <map>
 #include <set>
@@ -44,6 +45,24 @@ static void OpenSystemSettingsUrl(NSString *urlString) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:urlString]];
     });
+}
+
+// Since macOS 27.3 the user can allow an app to control the whole Mac or only chosen apps, and
+// AXIsProcessTrusted is true in both cases. Remote control needs the whole Mac. The option is
+// looked up at run time because older systems and SDKs do not have it.
+extern "C" bool IsTrustedForAllApps() {
+    CFStringRef *target = (CFStringRef *)dlsym(RTLD_DEFAULT, "kAXTrustedCheckOptionTargetBundleIdentifier");
+    CFStringRef *allApps = (CFStringRef *)dlsym(RTLD_DEFAULT, "kAXTrustedCheckTargetAllApplications");
+    if (target == NULL || allApps == NULL) {
+        return AXIsProcessTrusted();
+    }
+    const void *keys[] = { *target };
+    const void *values[] = { *allApps };
+    CFDictionaryRef options = CFDictionaryCreate(NULL, keys, values, 1,
+        &kCFTypeDictionaryKeyCallBacks, &kCFTypeDictionaryValueCallBacks);
+    bool trusted = AXIsProcessTrustedWithOptions(options);
+    CFRelease(options);
+    return trusted;
 }
 
 extern "C" void OpenAccessibilityPreferences() {

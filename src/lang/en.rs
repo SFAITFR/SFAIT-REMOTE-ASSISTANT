@@ -292,5 +292,13 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("api_server_empty_tip", "With API Server empty, your custom server defaults to HTTP. Contact your administrator to enable HTTPS."),
         ("android-logs-folder-tip", "Choose Android → media to store log files."),
         ("install-directory-not-empty-tip", "The selected folder is not empty. Installation may delete existing data. Consider choosing a different folder."),
+        ("mac_override_tip", "Allow RustDesk to control this Mac, so that your technician can help you."),
+        ("mac_override_title", "In the window that opened:"),
+        ("mac_override_step_add", "Below the list of apps, click:"),
+        ("mac_override_step_app", "Choose RustDesk."),
+        ("mac_override_step_override", "Click the gray button, not the blue one:"),
+        ("mac_override_button", "Override System Protections"),
+        ("mac_override_step_ok", "Click every \"OK\", confirm, then type your Mac's password."),
+        ("mac_override_reopen", "Reopen the window"),
     ].iter().cloned().collect();
 }
