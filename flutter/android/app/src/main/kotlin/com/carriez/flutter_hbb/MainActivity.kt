@@ -285,6 +285,44 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun sfaitSessionEndedNotification(show: Boolean) {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        val notifyId = 9001
+        if (!show) {
+            nm.cancel(notifyId)
+            return
+        }
+        val channelId = "sfait_info"
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.createNotificationChannel(
+                android.app.NotificationChannel(
+                    channelId, "Fin d'assistance",
+                    android.app.NotificationManager.IMPORTANCE_DEFAULT
+                )
+            )
+        }
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+            action = Intent.ACTION_MAIN
+            addCategory(Intent.CATEGORY_LAUNCHER)
+        }
+        val piFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        } else {
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT
+        }
+        val pendingIntent = android.app.PendingIntent.getActivity(this, notifyId, intent, piFlags)
+        val notification = androidx.core.app.NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.mipmap.ic_stat_logo)
+            .setColor(androidx.core.content.ContextCompat.getColor(this, R.color.primary))
+            .setContentTitle("Assistance terminée")
+            .setContentText("Votre technicien SFAIT ne voit plus votre écran.")
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+        nm.notify(notifyId, notification)
+    }
+
     private fun initFlutterChannel(flutterMethodChannel: MethodChannel) {
         flutterMethodChannel.setMethodCallHandler { call, result ->
             if (documentPicker.handle(call, result)) return@setMethodCallHandler
@@ -368,6 +406,11 @@ class MainActivity : FlutterActivity() {
                             mapOf("name" to "input", "value" to InputService.isOpen.toString())
                         )
                     }
+                    result.success(true)
+                }
+                "sfait_session_ended" -> {
+                    // SFAIT: notification "Assistance terminee" (true) ou son retrait (false).
+                    sfaitSessionEndedNotification(call.arguments == true)
                     result.success(true)
                 }
                 "cancel_notification" -> {

@@ -47,7 +47,7 @@ import java.nio.ByteBuffer
 import kotlin.math.max
 import kotlin.math.min
 
-const val DEFAULT_NOTIFY_TITLE = "RustDesk"
+const val DEFAULT_NOTIFY_TITLE = "SFAIT Remote Assistant"
 const val DEFAULT_NOTIFY_TEXT = "Service is running"
 const val DEFAULT_NOTIFY_ID = 1
 const val NOTIFY_ID_OFFSET = 100
@@ -80,6 +80,8 @@ class MainService : Service() {
                     InputService.ctx?.onTouchInput(mask, x, y)
                 }
                 1 -> { // mouse
+                    // SFAIT: main de guidage sur l'ecran du client.
+                    SfaitPointer.onMouse(this, mask, x * SCREEN_INFO.scale, y * SCREEN_INFO.scale)
                     InputService.ctx?.onMouseInput(mask, x, y)
                 }
                 else -> {
@@ -671,6 +673,7 @@ class MainService : Service() {
 
     fun destroy() {
         Log.d(logTag, "destroy service")
+        SfaitPointer.hide()
         _isReady = false
         _isAudioStart = false
 
@@ -817,12 +820,12 @@ class MainService : Service() {
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationChannel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channelId = "RustDesk"
-            val channelName = "RustDesk Service"
+            val channelName = "SFAIT Remote Assistant"
             val channel = NotificationChannel(
                 channelId,
                 channelName, NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "RustDesk Service Channel"
+                description = "SFAIT Remote Assistant"
             }
             channel.lightColor = Color.BLUE
             channel.lockscreenVisibility = Notification.VISIBILITY_PRIVATE
@@ -836,6 +839,13 @@ class MainService : Service() {
 
     @SuppressLint("UnspecifiedImmutableFlag")
     private fun createForegroundNotification() {
+        // SFAIT: sur Android 14+, un service de premier plan doit avoir un type. Sans "specialUse",
+        // le service ne passe au premier plan qu'une fois le partage d'ecran accepte (mediaProjection).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            foregroundServiceType() == ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            return
+        }
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
             action = Intent.ACTION_MAIN
@@ -869,11 +879,8 @@ class MainService : Service() {
 
     @RequiresApi(Build.VERSION_CODES.Q)
     private fun foregroundServiceType(): Int {
+        // SFAIT: pas de type "specialUse" (acces sans surveillance), non necessaire pour le Play Store.
         var serviceType = ServiceInfo.FOREGROUND_SERVICE_TYPE_NONE
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            // Keep a valid FGS type while the unattended host is idle and no capture type is active.
-            serviceType = serviceType or ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        }
         if (mediaProjectionForegroundService) {
             serviceType = serviceType or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         }

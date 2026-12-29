@@ -571,7 +571,10 @@ class ServerModel with ChangeNotifier {
       }
       scrollToBottom();
       notifyListeners();
-      if (isAndroid && !client.authorized) showLoginDialog(client);
+      // SFAIT: l'interface simplifiee affiche sa propre demande d'accord.
+      if (isAndroid && !client.authorized && !bind.isIncomingOnly()) {
+        showLoginDialog(client);
+      }
       if (isAndroid) androidUpdatekeepScreenOn();
     } catch (e) {
       debugPrint("Failed to call loginRequest,error:$e");
